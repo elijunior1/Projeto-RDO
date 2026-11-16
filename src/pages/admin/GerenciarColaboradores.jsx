@@ -2,9 +2,18 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "../../supabase.js";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 import "./GerenciarColaboradores.css";
 
 function GerenciarColaboradores({ usuario }) {
+  const {
+    mostrarErro,
+    mostrarSucesso,
+    mostrarAviso,
+    mostrarInfo,
+  } = useToast();
+
   const [abaAtual, setAbaAtual] = useState("colaboradores");
 
   const [colaboradores, setColaboradores] = useState([]);
@@ -177,7 +186,7 @@ CARREGAR DADOS DO SUPABASE
     } catch (erro) {
       console.error("Erro ao carregar dados:", erro);
 
-      alert("Erro ao carregar colaboradores e equipes.");
+      mostrarErro("Erro ao carregar colaboradores e equipes.");
     } finally {
       setCarregando(false);
     }
@@ -193,7 +202,7 @@ CARREGAR DADOS DO SUPABASE
     event.preventDefault();
 
     if (!nome.trim()) {
-      alert("Digite o nome do colaborador.");
+      mostrarAviso("Digite o nome do colaborador.");
 
       return;
     }
@@ -251,11 +260,11 @@ CARREGAR DADOS DO SUPABASE
 
         setMostrarFormularioColaborador(false);
 
-        alert("Colaborador atualizado com sucesso!");
+        mostrarSucesso("Colaborador atualizado com sucesso!");
       } catch (erro) {
         console.error("Erro ao atualizar colaborador:", erro);
 
-        alert("Erro ao atualizar colaborador.");
+        mostrarErro("Erro ao atualizar colaborador.");
       } finally {
         setSalvandoColaborador(false);
       }
@@ -300,11 +309,11 @@ CARREGAR DADOS DO SUPABASE
 
       setMostrarFormularioColaborador(false);
 
-      alert("Colaborador cadastrado com sucesso!");
+      mostrarSucesso("Colaborador cadastrado com sucesso!");
     } catch (erro) {
       console.error("Erro ao cadastrar colaborador:", erro);
 
-      alert("Erro ao cadastrar colaborador.");
+      mostrarErro("Erro ao cadastrar colaborador.");
     } finally {
       setSalvandoColaborador(false);
     }
@@ -346,7 +355,7 @@ EXCLUIR COLABORADOR
     );
 
     if (pertenceAEquipe) {
-      alert(
+      mostrarAviso(
         "Este colaborador pertence a uma equipe. Remova-o da equipe antes de excluir.",
       );
 
@@ -369,11 +378,11 @@ EXCLUIR COLABORADOR
         colaboradores.filter((colaborador) => colaborador.id !== id),
       );
 
-      alert("Colaborador excluído com sucesso!");
+      mostrarSucesso("Colaborador excluído com sucesso!");
     } catch (erro) {
       console.error("Erro ao excluir colaborador:", erro);
 
-      alert("Erro ao excluir colaborador.");
+      mostrarErro("Erro ao excluir colaborador.");
     }
   }
 
@@ -411,7 +420,7 @@ SELECIONAR OU REMOVER COLABORADOR
     }
 
     if (colaboradorJaPertenceAEquipe(id)) {
-      alert("Este colaborador já pertence a outra equipe.");
+      mostrarAviso("Este colaborador já pertence a outra equipe.");
 
       return;
     }
@@ -447,13 +456,13 @@ CRIAR OU EDITAR EQUIPE
     event.preventDefault();
 
     if (!nomeEquipe.trim()) {
-      alert("Digite o nome da equipe.");
+      mostrarAviso("Digite o nome da equipe.");
 
       return;
     }
 
     if (colaboradoresSelecionados.length === 0) {
-      alert("Selecione pelo menos um colaborador.");
+      mostrarAviso("Selecione pelo menos um colaborador.");
 
       return;
     }
@@ -548,11 +557,11 @@ EDITAR EQUIPE EXISTENTE
 
         setMostrarFormularioEquipe(false);
 
-        alert("Equipe atualizada com sucesso!");
+        mostrarSucesso("Equipe atualizada com sucesso!");
       } catch (erro) {
         console.error("Erro ao atualizar equipe:", erro);
 
-        alert("Erro ao atualizar equipe.");
+        mostrarErro("Erro ao atualizar equipe.");
       } finally {
         setSalvandoEquipe(false);
       }
@@ -615,11 +624,11 @@ CRIAR NOVA EQUIPE
 
       setMostrarFormularioEquipe(false);
 
-      alert("Equipe criada com sucesso!");
+      mostrarSucesso("Equipe criada com sucesso!");
     } catch (erro) {
       console.error("Erro ao criar equipe:", erro);
 
-      alert("Erro ao criar equipe.");
+      mostrarErro("Erro ao criar equipe.");
     }
   }
 
@@ -657,11 +666,11 @@ EXCLUIR EQUIPE
 
       setEquipes(equipes.filter((equipe) => equipe.id !== id));
 
-      alert("Equipe excluída com sucesso!");
+      mostrarSucesso("Equipe excluída com sucesso!");
     } catch (erro) {
       console.error("Erro ao excluir equipe:", erro);
 
-      alert("Erro ao excluir equipe.");
+      mostrarErro("Erro ao excluir equipe.");
     }
   }
 
@@ -706,7 +715,7 @@ EXCLUIR EQUIPE
   async function salvarEncarregado(event) {
     event.preventDefault();
     if (!nomeEncarregado.trim() || !emailEncarregado.trim()) {
-      alert("Preencha nome e e-mail.");
+      mostrarAviso("Preencha nome e e-mail.");
       return;
     }
     const perfil = tipoParaPerfil(tipoEncarregado);
@@ -726,10 +735,10 @@ EXCLUIR EQUIPE
           .single();
         if (error) throw error;
         setEncarregados(encarregados.map((e) => (e.id === data.id ? data : e)));
-        alert("Encarregado atualizado com sucesso!");
+        mostrarSucesso("Encarregado atualizado com sucesso!");
       } else {
         if (!senhaEncarregado || senhaEncarregado.length < 6) {
-          alert("Informe uma senha de login com no mínimo 6 caracteres.");
+          mostrarAviso("Informe uma senha de login com no mínimo 6 caracteres.");
           setSalvandoEncarregado(false);
           return;
         }
@@ -776,7 +785,7 @@ EXCLUIR EQUIPE
             a.nome.localeCompare(b.nome),
           ),
         );
-        alert(
+        mostrarSucesso(
           "Encarregado cadastrado com sucesso! Ele já pode logar com o e-mail e senha informados.",
         );
       }
@@ -784,7 +793,7 @@ EXCLUIR EQUIPE
       setMostrarFormularioEncarregado(false);
     } catch (erro) {
       console.error("Erro ao salvar encarregado:", erro);
-      alert(
+      mostrarErro(
         erro?.message ||
           "Erro ao salvar encarregado. Rode supabase/gerenciar_encarregados.sql no Supabase.",
       );
@@ -806,10 +815,10 @@ EXCLUIR EQUIPE
         .single();
       if (error) throw error;
       setEncarregados(encarregados.map((e) => (e.id === data.id ? data : e)));
-      alert(`Perfil ${novo ? "ativado" : "desativado"} com sucesso!`);
+      mostrarSucesso(`Perfil ${novo ? "ativado" : "desativado"} com sucesso!`);
     } catch (erro) {
       console.error("Erro ao alternar ativo:", erro);
-      alert(erro?.message || "Erro ao alterar status.");
+      mostrarErro(erro?.message || "Erro ao alterar status.");
     }
   }
 
@@ -827,10 +836,10 @@ EXCLUIR EQUIPE
         .single();
       if (error) throw error;
       setEncarregados(encarregados.map((e) => (e.id === data.id ? data : e)));
-      alert(`Tipo alterado para ${novoTipo} com sucesso!`);
+      mostrarSucesso(`Tipo alterado para ${novoTipo} com sucesso!`);
     } catch (erro) {
       console.error("Erro ao trocar tipo:", erro);
-      alert(erro?.message || "Erro ao trocar tipo.");
+      mostrarErro(erro?.message || "Erro ao trocar tipo.");
     }
   }
 

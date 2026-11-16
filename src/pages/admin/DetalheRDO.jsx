@@ -12,7 +12,17 @@ import {
   supabase
 } from "../../supabase.js";
 
+import {
+  formatarDataPtBR as formatarData,
+  nomeAtividade,
+  nomeMotivo,
+  obterTotalProducao as totalProducao,
+  obterTotalPresentes as totalPresentes,
+  obterTotalAusentes as totalAusentes,
+} from "../../utils/formatters.js";
+
 import RdoPdfTemplate from "../../components/RdoPdfTemplate";
+import { useToast } from "../../components/Toast/ToastContext.jsx";
 
 // jsPDF/html2canvas carregados sob demanda em gerarPDF()
 
@@ -27,6 +37,8 @@ function DetalhesRDO() {
 
   const navigate =
     useNavigate();
+
+  const { mostrarErro } = useToast();
 
 
   const [
@@ -194,7 +206,7 @@ function DetalhesRDO() {
         erro
       );
 
-      alert(
+      mostrarErro(
         "Não foi possível carregar esta RDO."
       );
 
@@ -211,196 +223,15 @@ function DetalhesRDO() {
 
   }
 
+  // formatarData, nomeAtividade, nomeMotivo, totalProducao,
+  // totalPresentes e totalAusentes vêm de src/utils/formatters.js
+
 
   /*
   ================================================
-  FORMATAR DATA
+  GERAR PDF
   ================================================
   */
-
-  function formatarData(
-    data
-  ) {
-
-    if (!data) {
-
-      return "Não informado";
-
-    }
-
-
-    const [
-      ano,
-      mes,
-      dia
-    ] =
-      data.split("-");
-
-
-    return `${dia}/${mes}/${ano}`;
-
-  }
-
-
-  /*
-  ================================================
-  ATIVIDADE
-  ================================================
-  */
-
-  function nomeAtividade(
-    atividade
-  ) {
-
-    const atividades = {
-
-      escavacao:
-        "Escavação",
-
-      concretagem:
-        "Concretagem",
-
-      acabamento:
-        "Acabamento",
-
-      instalacao_modulo:
-        "Instalação de Módulo",
-
-      instalacao_terca:
-        "Instalação de Terça",
-
-      instalacao_telha:
-        "Instalação de Telha",
-
-      faixas:
-        "Faixas",
-
-      copinhos:
-        "Copinhos",
-
-      modulos:
-        "Módulos",
-
-      tercas:
-        "Terças",
-
-      manutencao:
-        "Manutenção"
-
-    };
-
-
-    return (
-      atividades[ atividade ] ||
-      atividade
-    );
-
-  }
-
-
-  /*
-  ================================================
-  MOTIVO
-  ================================================
-  */
-
-  function nomeMotivo(
-    motivo
-  ) {
-
-    const motivos = {
-
-      chuva:
-        "Chuva",
-
-      falta_equipamento:
-        "Falta de equipamento",
-
-      falta_material:
-        "Falta de material",
-
-      falta_mao_de_obra:
-        "Falta de mão de obra",
-
-      condicoes_climaticas:
-        "Condições climáticas",
-
-      interferencia_terceiros:
-        "Interferência de terceiros",
-
-      retrabalho:
-        "Retrabalho",
-
-      outros:
-        "Outros"
-
-    };
-
-
-    return (
-      motivos[ motivo ] ||
-      motivo
-    );
-
-  }
-
-
-  /*
-  ================================================
-  TOTAIS
-  ================================================
-  */
-
-  function totalProducao() {
-
-    return (
-      rdo?.rdo_producao || []
-    ).reduce(
-      (
-        total,
-        item
-      ) =>
-        total +
-        Number(
-          item.quantidade || 0
-        ),
-      0
-    );
-
-  }
-
-
-  function totalPresentes() {
-
-    return (
-      rdo?.rdo_efetivo || []
-    ).filter(
-      item =>
-        item.presenca ===
-        "presente"
-    ).length;
-
-  }
-
-
-  function totalAusentes() {
-
-    return (
-      rdo?.rdo_efetivo || []
-    ).filter(
-      item =>
-        item.presenca ===
-        "ausente"
-    ).length;
-
-  }
-
-
-  /*
-================================================
-GERAR PDF
-================================================
-*/
 
   async function gerarPDF() {
 
@@ -419,7 +250,7 @@ GERAR PDF
 
       if (!elemento) {
 
-        alert(
+        mostrarErro(
           "Não foi possível encontrar o modelo da RDO."
         );
 
@@ -510,7 +341,7 @@ GERAR PDF
       );
 
 
-      alert(
+      mostrarErro(
         "Erro ao gerar PDF."
       );
 
@@ -689,7 +520,7 @@ GERAR PDF
             </span>
 
             <strong>
-              {totalProducao()}
+              {totalProducao(rdo)}
             </strong>
 
             <small>
@@ -706,7 +537,7 @@ GERAR PDF
             </span>
 
             <strong>
-              {totalPresentes()}
+              {totalPresentes(rdo)}
             </strong>
 
             <small>
@@ -723,7 +554,7 @@ GERAR PDF
             </span>
 
             <strong>
-              {totalAusentes()}
+              {totalAusentes(rdo)}
             </strong>
 
             <small>
@@ -780,7 +611,7 @@ GERAR PDF
             </div>
 
             <strong>
-              {totalProducao()} un.
+              {totalProducao(rdo)} un.
             </strong>
 
           </div>
@@ -929,7 +760,7 @@ GERAR PDF
           </div>
 
           <strong>
-            {totalPresentes()} /{" "}
+            {totalPresentes(rdo)} /{" "}
             {rdo.rdo_efetivo?.length || 0}
           </strong>
 

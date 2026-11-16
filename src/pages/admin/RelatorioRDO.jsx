@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useState
 } from "react";
 
@@ -15,14 +14,34 @@ import {
   exportarRDOsExcel
 } from "../../services/exportExcel.js";
 
+import {
+  formatarDataPtBR as formatarData,
+  obterTotalProducao,
+  obterPresentes,
+  obterAusentes,
+  obterMotivos,
+  obterQuantidadeAtividade,
+  obterProducaoPorAtividade,
+  limparNomeArquivo,
+  textoSeguro,
+  formatarNumero,
+} from "../../utils/formatters.js";
+
 import logoAcodez from "../../assets/logo-acodez.png";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 function RelatorioRDO({
-  obraSelecionada,
-  navegar
+  obraSelecionada
 }) {
 
   const navigate = useNavigate();
+
+  const {
+    mostrarErro,
+    mostrarSucesso,
+    mostrarAviso,
+  } = useToast();
 
   const [rdos, setRdos] = useState([]);
 
@@ -35,11 +54,11 @@ function RelatorioRDO({
   async function carregarRDOs() {
     if (!obraSelecionada?.id) return;
     if (!dataInicio || !dataFim) {
-      alert("Selecione a data inicial e a data final.");
+      mostrarAviso("Selecione a data inicial e a data final.");
       return;
     }
     if (dataInicio > dataFim) {
-      alert("A data inicial não pode ser maior que a data final.");
+      mostrarAviso("A data inicial não pode ser maior que a data final.");
       return;
     }
 
@@ -71,83 +90,26 @@ function RelatorioRDO({
       setRdos(data || []);
     } catch (erro) {
       console.error("Erro ao carregar RDOs:", erro);
-      alert("Erro ao carregar os RDOs do período.");
+      mostrarErro("Erro ao carregar os RDOs do período.");
     } finally {
       setCarregando(false);
     }
   }
 
-  function formatarData(data) {
-    if (!data) return "-";
-    const [ano, mes, dia] = data.split("-");
-    return `${dia}/${mes}/${ano}`;
-  }
-
-  function nomeAtividade(atividade) {
-    const atividades = {
-      escavacao: "Escavação",
-      concretagem: "Concretagem",
-      acabamento: "Acabamento",
-      instalacao_modulo: "Instalação de Módulo",
-      instalacao_terca: "Instalação de Terça",
-      instalacao_telha: "Instalação de Telha",
-      faixas: "Faixas",
-      copinhos: "Copinhos",
-      modulos: "Módulos",
-      tercas: "Terças",
-      manutencao: "Manutenção"
-    };
-    return atividades[atividade] || atividade;
-  }
-
-  function obterTotalProducao(rdo) {
-    return (rdo.rdo_producao || []).reduce((total, item) => total + Number(item.quantidade || 0), 0);
-  }
-
-  function obterPresentes(rdo) {
-    return (rdo.rdo_efetivo || []).filter(item => item.presenca === "presente").length;
-  }
-
-  function obterAusentes(rdo) {
-    return (rdo.rdo_efetivo || []).filter(item => item.presenca === "ausente").length;
-  }
-
-  function obterMotivos(rdo) {
-    return (rdo.rdo_motivos || []).map(item => item.motivo).filter(Boolean).join(", ");
-  }
-
-  function obterQuantidadeAtividade(rdo, atividade) {
-    return (rdo.rdo_producao || []).filter(p => p.atividade === atividade).reduce((total, p) => total + Number(p.quantidade || 0), 0);
-  }
-
-  function obterProducaoPorAtividade(rdo) {
-    const atividades = ["escavacao", "concretagem", "acabamento", "instalacao_modulo", "instalacao_terca", "instalacao_telha", "faixas", "copinhos", "modulos", "tercas", "manutencao"];
-    const producao = {};
-    atividades.forEach(atividade => {
-      const qtd = obterQuantidadeAtividade(rdo, atividade);
-      if (qtd > 0) {
-        producao[atividade] = qtd;
-      }
-    });
-    return producao;
-  }
-
-  function limparNomeArquivo(nome) {
-    return String(nome || "obra")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-zA-Z0-9]/g, "_");
-  }
+  // formatarData, nomeAtividade, obterTotalProducao, obterPresentes,
+  // obterAusentes, obterMotivos, obterQuantidadeAtividade,
+  // obterProducaoPorAtividade e limparNomeArquivo vêm de
+  // src/utils/formatters.js
 
   const [exportandoExcel, setExportandoExcel] = useState(false);
 
   async function gerarExcel() {
     if (!obraSelecionada) {
-      alert("Nenhuma obra selecionada.");
+      mostrarAviso("Nenhuma obra selecionada.");
       return;
     }
     if (!rdos.length) {
-      alert("Não existem RDOs no período selecionado.");
+      mostrarAviso("Não existem RDOs no período selecionado.");
       return;
     }
     try {
@@ -155,7 +117,7 @@ function RelatorioRDO({
       await exportarRDOsExcel({ rdos, obra: obraSelecionada, dataInicio, dataFim });
     } catch (erro) {
       console.error("Erro ao exportar Excel:", erro);
-      alert(erro.message || "Erro ao exportar Excel.");
+      mostrarErro(erro.message || "Erro ao exportar Excel.");
     } finally {
       setExportandoExcel(false);
     }
@@ -163,11 +125,11 @@ function RelatorioRDO({
 
   async function gerarPDF() {
     if (!obraSelecionada) {
-      alert("Nenhuma obra selecionada.");
+      mostrarAviso("Nenhuma obra selecionada.");
       return;
     }
     if (!rdos.length) {
-      alert("Não existem RDOs no período selecionado.");
+      mostrarAviso("Não existem RDOs no período selecionado.");
       return;
     }
 
@@ -190,15 +152,7 @@ function RelatorioRDO({
     const nomeObra = obraSelecionada.nome_condominio || obraSelecionada.nome || "Obra não informada";
     const endereco = obraSelecionada.endereco || obraSelecionada.endereco_completo || "Endereço não informado";
 
-    function textoSeguro(valor) {
-      if (valor === null || valor === undefined || valor === "") return "-";
-      return String(valor);
-    }
-
-    function formatarNumero(valor) {
-      const numero = Number(valor || 0);
-      return Number.isInteger(numero) ? String(numero) : numero.toFixed(2);
-    }
+    // textoSeguro e formatarNumero vêm de src/utils/formatters.js
 
     function obterColaboradores(rdo, presenca) {
       return (rdo.rdo_efetivo || []).filter(item => item.presenca === presenca).map(item => item.rdo_colaboradores?.nome || "Colaborador não informado");

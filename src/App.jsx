@@ -17,6 +17,8 @@ import { lerFila, processarFila } from "./services/filaOffline.js";
 
 import Login from "./pages/Login";
 
+import { ToastProvider, useToast } from "./components/Toast/ToastContext.jsx";
+
 // CSS de todas as telas carregado junto (evita FOUC: página sem
 // estilo enquanto o chunk JS carrega). O JS continua em split —
 // só o CSS (pequeno) vai para o bundle inicial.
@@ -116,6 +118,13 @@ function Sistema() {
   const navigate = useNavigate();
 
   const location = useLocation();
+
+  const {
+    mostrarErro,
+    mostrarSucesso,
+    mostrarAviso,
+    mostrarInfo,
+  } = useToast();
 
   const [usuario, setUsuario] = useState(null);
 
@@ -730,7 +739,7 @@ function Sistema() {
     } catch (erro) {
       console.error("Erro ao carregar dados do sistema:", erro);
 
-      alert("Erro ao carregar os dados do sistema.");
+      mostrarErro("Erro ao carregar os dados do sistema.");
     } finally {
       setDadosCarregando(false);
 
@@ -1175,7 +1184,9 @@ ROTEADOR PRINCIPAL
 function App() {
   return (
     <BrowserRouter>
-      <Sistema />
+      <ToastProvider>
+        <Sistema />
+      </ToastProvider>
     </BrowserRouter>
   );
 }

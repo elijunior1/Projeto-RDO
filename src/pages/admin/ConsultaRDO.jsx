@@ -3,6 +3,8 @@ import {
   useState
 } from "react";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 import {
   supabase
 } from "../../supabase.js";
@@ -11,6 +13,13 @@ import {
   useNavigate
 } from "react-router-dom";
 
+import {
+  formatarDataPtBR as formatarData,
+  obterTotalProducao,
+  obterTotalPresentes,
+  obterTotalAusentes,
+} from "../../utils/formatters.js";
+
 
 function ConsultaRDO({
   obra,
@@ -18,6 +27,8 @@ function ConsultaRDO({
 }) {
 
   const navigate = useNavigate();
+
+  const { mostrarErro } = useToast();
 
   const [rdos, setRdos] = useState([]);
 
@@ -63,64 +74,14 @@ function ConsultaRDO({
       setRdos(data || []);
     } catch (erro) {
       console.error("Erro ao carregar RDOs:", erro);
-      alert("Erro ao carregar as RDOs.");
+      mostrarErro("Erro ao carregar as RDOs.");
     } finally {
       setCarregando(false);
     }
   }
 
-  /*
-  ================================================
-  FORMATAR DATA
-  ================================================
-  */
-
-  function formatarData(data) {
-    if (!data) return "Não informado";
-    const [ano, mes, dia] = data.split("-");
-    return `${dia}/${mes}/${ano}`;
-  }
-
-  /*
-  ================================================
-  ATIVIDADE
-  ================================================
-  */
-
-  function nomeAtividade(atividade) {
-    const atividades = {
-      escavacao: "Escavação",
-      concretagem: "Concretagem",
-      acabamento: "Acabamento",
-      instalacao_modulo: "Instalação de Módulo",
-      instalacao_terca: "Instalação de Terça",
-      instalacao_telha: "Instalação de Telha",
-      faixas: "Faixas",
-      copinhos: "Copinhos",
-      modulos: "Módulos",
-      tercas: "Terças",
-      manutencao: "Manutenção"
-    };
-    return atividades[ atividade ] || atividade;
-  }
-
-  /*
-  ================================================
-  TOTAIS
-  ================================================
-  */
-
-  function obterTotalProducao(rdo) {
-    return (rdo.rdo_producao || []).reduce((total, item) => total + Number(item.quantidade || 0), 0);
-  }
-
-  function obterTotalPresentes(rdo) {
-    return (rdo.rdo_efetivo || []).filter(efetivo => efetivo.presenca === "presente").length;
-  }
-
-  function obterTotalAusentes(rdo) {
-    return (rdo.rdo_efetivo || []).filter(efetivo => efetivo.presenca === "ausente").length;
-  }
+  // formatarData, nomeAtividade, obterTotalProducao,
+  // obterTotalPresentes e obterTotalAusentes vêm de src/utils/formatters.js
 
   const totalProducao = rdos.reduce((acc, rdo) => acc + obterTotalProducao(rdo), 0);
   const totalPresentes = rdos.reduce((acc, rdo) => acc + obterTotalPresentes(rdo), 0);

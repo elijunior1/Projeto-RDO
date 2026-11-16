@@ -2,9 +2,17 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "../../supabase.js";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 import "./GerenciarObras.css";
 
 function GerenciarObras({ usuario }) {
+  const {
+    mostrarErro,
+    mostrarSucesso,
+    mostrarAviso,
+  } = useToast();
+
   const [obras, setObras] = useState([]);
 
   const [equipes, setEquipes] = useState([]);
@@ -197,7 +205,7 @@ function GerenciarObras({ usuario }) {
     } catch (erro) {
       console.error("Erro ao carregar dados:", erro);
 
-      alert(erro.message || "Erro ao carregar os dados das obras.");
+      mostrarErro(erro.message || "Erro ao carregar os dados das obras.");
     } finally {
       setCarregando(false);
     }
@@ -276,7 +284,7 @@ SELECIONAR COLABORADOR INDIVIDUAL
     }
 
     if (colaboradorPertenceAEquipeSelecionada(colaboradorId)) {
-      alert("Este colaborador já pertence à equipe selecionada.");
+      mostrarAviso("Este colaborador já pertence à equipe selecionada.");
 
       return;
     }
@@ -367,7 +375,7 @@ EDITAR OBRA
     } catch (erro) {
       console.error("Erro ao carregar obra para edição:", erro);
 
-      alert("Erro ao carregar os dados da obra.");
+      mostrarErro("Erro ao carregar os dados da obra.");
     }
   }
 
@@ -418,12 +426,12 @@ SALVAR OBRA
       !dataInicio ||
       !dataFinalizacao
     ) {
-      alert("Preencha todos os campos obrigatórios.");
+      mostrarAviso("Preencha todos os campos obrigatórios.");
       return;
     }
 
     if (new Date(dataFinalizacao) < new Date(dataInicio)) {
-      alert("A data de finalização não pode ser anterior à data de início.");
+      mostrarAviso("A data de finalização não pode ser anterior à data de início.");
 
       return;
     }
@@ -504,7 +512,7 @@ SALVAR OBRA
 
         setMostrarFormulario(false);
 
-        alert("Obra atualizada com sucesso!");
+        mostrarSucesso("Obra atualizada com sucesso!");
 
         return;
       }
@@ -575,11 +583,11 @@ SALVAR OBRA
 
       setMostrarFormulario(false);
 
-      alert("Obra cadastrada com sucesso!");
+      mostrarSucesso("Obra cadastrada com sucesso!");
     } catch (erro) {
       console.error(erro);
 
-      alert(erro.message || "Erro ao salvar obra.");
+      mostrarErro(erro.message || "Erro ao salvar obra.");
     } finally {
       setSalvando(false);
     }
@@ -618,7 +626,7 @@ EXCLUIR OBRA
       }
 
       if (rdosExistentes && rdosExistentes.length > 0) {
-        alert("Esta obra possui RDOs registrados e não pode ser excluída.");
+        mostrarAviso("Esta obra possui RDOs registrados e não pode ser excluída.");
 
         return;
       }
@@ -670,11 +678,11 @@ EXCLUIR OBRA
         obrasAtuais.filter((obraAtual) => obraAtual.id !== obra.id),
       );
 
-      alert("Obra excluída com sucesso!");
+      mostrarSucesso("Obra excluída com sucesso!");
     } catch (erro) {
       console.error("Erro ao excluir obra:", erro);
 
-      alert(erro.message || "Erro ao excluir obra.");
+      mostrarErro(erro.message || "Erro ao excluir obra.");
     }
   }
 

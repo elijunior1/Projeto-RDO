@@ -1,5 +1,9 @@
 // Configuração central de produtividade por perfil.
 // Usada pelo formulário de RDO e pelos relatórios (PDF/consulta/detalhe).
+// Os rótulos de atividade vêm de src/utils/formatters.js para evitar
+// duplicação em toda a aplicação.
+
+import { nomeAtividade } from "../utils/formatters.js";
 
 export const CAMPOS_PRODUCAO_ENCARREGADO = [
   { campo: "escavacao", atividade: "escavacao", label: "Escavação" },
@@ -30,20 +34,6 @@ export const CAMPOS_PRODUCAO_PINTURA = [
   { campo: "manutencao", atividade: "manutencao", label: "Manutenção" },
 ];
 
-export const ATIVIDADES_LABEL = {
-  escavacao: "Escavação",
-  concretagem: "Concretagem",
-  acabamento: "Acabamento",
-  instalacao_modulo: "Instalação de módulo",
-  instalacao_terca: "Instalação de terça",
-  instalacao_telha: "Instalação de telha",
-  faixas: "Faixas",
-  copinhos: "Copinhos",
-  modulos: "Módulos",
-  tercas: "Terças",
-  manutencao: "Manutenção",
-};
-
 export function obterCamposProducao(perfil) {
   return perfil === "pintura"
     ? CAMPOS_PRODUCAO_PINTURA
@@ -56,6 +46,5 @@ export function producaoInicial(perfil) {
   );
 }
 
-export function nomeAtividade(atividade) {
-  return ATIVIDADES_LABEL[atividade] || atividade;
-}
+// Reexportado para compatibilidade com arquivos que ainda importam daqui.
+export { nomeAtividade };

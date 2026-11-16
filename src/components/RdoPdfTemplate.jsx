@@ -2,33 +2,10 @@ import "./RdoPdfTemplate.css";
 
 import logoAcodez from "../assets/logo-acodez.png";
 
-function nomeAtividade(atividade) {
-  const atividades = {
-    escavacao: "Escavação",
-    concretagem: "Concretagem",
-    acabamento: "Acabamento",
-    instalacao_modulo: "Instalação de Módulo",
-    instalacao_terca: "Instalação de Terça",
-    instalacao_telha: "Instalação de Telha",
-    faixas: "Faixas",
-    copinhos: "Copinhos",
-    modulos: "Módulos",
-    tercas: "Terças",
-    manutencao: "Manutenção",
-  };
-
-  return atividades[ atividade ] || atividade;
-}
-
-function formatarDataBR(data) {
-  if (!data) return "";
-
-  const [ ano,
-    mes,
-    dia ] = data.split("-");
-
-  return `${dia}/${mes}/${ano}`;
-}
+import {
+  nomeAtividade,
+  formatarDataBR,
+} from "../utils/formatters.js";
 
 function RdoPdfTemplate({
   obra, rdo

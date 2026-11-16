@@ -18,6 +18,8 @@ import {
   ehDuplicada
 } from "../../services/filaOffline.js";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 import "./FormRDO.css";
 
 function FormRDO({
@@ -31,6 +33,13 @@ function FormRDO({
   voltar,
   sair,
 }) {
+
+  const {
+    mostrarErro,
+    mostrarSucesso,
+    mostrarAviso,
+    mostrarInfo,
+  } = useToast();
 
   const [ materiais,
     setMateriais ] = useState([]);
@@ -589,7 +598,7 @@ CARREGAR COLABORADORES DA OBRA
       );
 
 
-      alert(
+      mostrarErro(
 
         "Erro ao carregar os colaboradores da obra."
 
@@ -748,7 +757,7 @@ ENVIAR RDO
 
     ) {
 
-      alert(
+      mostrarErro(
 
         "Nenhuma obra foi selecionada."
 
@@ -765,7 +774,7 @@ ENVIAR RDO
 
     ) {
 
-      alert(
+      mostrarErro(
 
         "Usuário não identificado."
 
@@ -785,7 +794,7 @@ ENVIAR RDO
 
     ) {
 
-      alert(
+      mostrarAviso(
 
         "Detalhe o motivo da baixa produtividade."
 
@@ -826,7 +835,7 @@ ENVIAR RDO
             .map((item) => ({ descricao: item.descricao, quantidade: Number(item.quantidade || 0), unidade: item.unidade || "un" })),
         };
         const salvou = enfileirarRDO(payloadOffline);
-        alert(
+        mostrarInfo(
           salvou
             ? "Sem internet: RDO salva neste aparelho e será enviada automaticamente quando a conexão voltar."
             : "Esta RDO já está salva neste aparelho para envio."
@@ -928,7 +937,7 @@ ENVIAR RDO
 
       ) {
 
-        alert(
+        mostrarAviso(
 
           "Você já enviou a RDO desta obra hoje."
 
@@ -1332,7 +1341,7 @@ ENVIAR RDO
       );
 
 
-      alert(
+      mostrarSucesso(
         "RDO enviada com sucesso!"
       );
 
@@ -1343,6 +1352,12 @@ ENVIAR RDO
         );
 
       }
+
+      // Atualiza a lista de RDOs no estado global para que a home
+      // já exiba a RDO recém-enviada sem precisar recarregar a página.
+      setRdos(
+        prev => [novaRDO, ...prev]
+      );
 
       navegar(
         "home"
@@ -1384,12 +1399,12 @@ ENVIAR RDO
             .map((item) => ({ descricao: item.descricao, quantidade: Number(item.quantidade || 0), unidade: item.unidade || "un" })),
         };
         enfileirarRDO(payloadOffline);
-        alert("Conexão caiu: RDO salva neste aparelho e será enviada automaticamente quando voltar a internet.");
+        mostrarInfo("Conexão caiu: RDO salva neste aparelho e será enviada automaticamente quando voltar a internet.");
         navegar("home");
         return;
       }
 
-      alert(
+      mostrarErro(
         ehDuplicada(erro)
           ? "Você já enviou a RDO desta obra hoje."
           : `Erro ao enviar RDO: ${erro.message || "Erro desconhecido"}`

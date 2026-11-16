@@ -7,12 +7,16 @@ import {
   supabase
 } from "../../supabase.js";
 
+import { useToast } from "../../components/Toast/ToastContext.jsx";
+
 function ObrasEncarregado( {
   encarregado,
   navegar,
   setObraSelecionada,
   sair,
 }) {
+
+  const { mostrarErro } = useToast();
 
   const [
     obras,
@@ -124,7 +128,7 @@ CARREGAR OBRAS DO ENCARREGADO
       );
 
 
-      alert(
+      mostrarErro(
         "Erro ao carregar as obras."
       );
 

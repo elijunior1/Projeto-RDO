@@ -2,6 +2,7 @@ import { useState } from "react";
 
 function SelecionarObraRDO({
   obras,
+  rdos = [],
   navegar,
   setObraSelecionada,
   usuario,
@@ -42,6 +43,28 @@ function SelecionarObraRDO({
     navegar("relatorio-rdo");
   }
 
+  // Data (dd/mm/aaaa) da RDO mais recente da obra.
+  // `rdos` vem do App e cada item traz `obra_id` + `data`.
+  function obterUltimaRdo(obraId) {
+    const dataMaisRecente = rdos
+      .filter((rdo) => String(rdo.obra_id) === String(obraId) && rdo.data)
+      .map((rdo) => String(rdo.data).slice(0, 10))
+      .sort()
+      .pop();
+
+    if (!dataMaisRecente) {
+      return "Nenhuma RDO";
+    }
+
+    const [ano, mes, dia] = dataMaisRecente.split("-");
+
+    if (!ano || !mes || !dia) {
+      return dataMaisRecente;
+    }
+
+    return `${dia}/${mes}/${ano}`;
+  }
+
   return (
     <div className="app-content">
       <div className="admin-resumo-topo">
@@ -73,17 +96,7 @@ function SelecionarObraRDO({
             </div>
             <p>👥 {obra.equipe?.nome || "Sem equipe"}</p>
             <p>👷 {obra.encarregado?.nome || "Sem encarregado"}</p>
-            <p>
-              📋 Última RDO:{" "}
-              {(() => {
-                const datas = (obrasFiltradas || [])
-                  .filter((r) => String(r.id) === String(obra.id) && r.data)
-                  .map((r) => r.data)
-                  .sort();
-                const ultima = datas[datas.length - 1];
-                return ultima ? ultima.split("-").reverse().join("/") : "Nenhuma RDO";
-              })()}
-            </p>
+            <p>📋 Última RDO: {obterUltimaRdo(obra.id)}</p>
             <div className="obra-card-actions">
               <button
                 className="btn btn-primary"

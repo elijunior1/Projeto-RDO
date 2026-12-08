@@ -55,6 +55,42 @@ const RelatorioRDO = lazy(() => import("./pages/admin/RelatorioRDO"));
 
 /*
 ==================================================
+NORMALIZAR PERFIL
+==================================================
+O banco pode ter perfis legados ou vazios (ex.: "Administrador",
+"Encarregado de Obra", "PINTURA", null). Sem normalizar, nenhuma
+rota casa com o perfil e o app cai no fallback que redireciona
+para /login — que, com usuário logado, redireciona de volta:
+loop infinito. Aqui todo perfil vira um dos três suportados.
+*/
+
+const PERFIS_SUPORTADOS = ["admin", "encarregado", "pintura"];
+
+function normalizarPerfil(perfil) {
+  const valor = String(perfil ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (PERFIS_SUPORTADOS.includes(valor)) {
+    return valor;
+  }
+
+  if (valor === "administrador" || valor === "administrator") {
+    return "admin";
+  }
+
+  if (valor.includes("pintura") || valor.includes("pintor")) {
+    return "pintura";
+  }
+
+  // Inclui "encarregado_de_obra", "encarregado obra" e vazio/null.
+  return "encarregado";
+}
+
+/*
+==================================================
 LAYOUT DO SISTEMA
 ==================================================
 */
@@ -545,6 +581,10 @@ function Sistema() {
 
     const usuarioCompleto = {
       ...data,
+
+      // Perfil sempre válido para o roteador (evita loop de redirect).
+      perfil_original: data.perfil,
+      perfil: normalizarPerfil(data.perfil),
 
       auth_id: usuarioAuth.id,
 
@@ -1067,6 +1107,7 @@ function Sistema() {
                   element={
                     <SelecionarObraRDO
                       obras={obras}
+                      rdos={rdos}
                       navegar={navegar}
                       setObraSelecionada={setObraSelecionada}
                       usuario={usuario}

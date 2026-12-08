@@ -37,7 +37,7 @@ export function ehErroDeRede(erro) {
   const msg = String(erro?.message || erro || "");
   return (
     !navigator.onLine ||
-    erro instanceof TypeError ||
+    (erro?.name === "TypeError" && /fetch|network|load failed/i.test(msg)) ||
     /failed to fetch|network|offline|load failed/i.test(msg)
   );
 }
@@ -45,41 +45,21 @@ export function ehErroDeRede(erro) {
 export function ehDuplicada(erro) {
   return (
     erro?.code === "23505" ||
-    /duplicate key|rdos_obra_id_data_key|rdos_uma_por_usuario_por_dia/i.test(erro?.message || "")
+    /duplicate key|rdos_obra_encarregado_data_uidx/i.test(erro?.message || "")
   );
 }
 
 async function enviarPayload(supabase, payload) {
-  const { data: novaRDO, error: rdoError } = await supabase
-    .from("rdos")
-    .insert([{
-      obra_id: payload.obra_id,
-      encarregado_id: payload.encarregado_id,
-      encarregado_nome: payload.encarregado_nome || null,
-      equipe_id: payload.equipe_id || null,
-      equipe_nome: payload.equipe_nome || null,
-      data: payload.data,
-      observacoes: payload.observacoes || null,
-    }])
-    .select("id")
-    .single();
+  const { error: rdoError } = await supabase.rpc("criar_rdo", {
+    p_obra_id: payload.obra_id,
+    p_data: payload.data,
+    p_observacoes: payload.observacoes || null,
+    p_producao: payload.producaoParaSalvar || [],
+    p_efetivo: payload.efetivoParaSalvar || [],
+    p_motivos: payload.motivosParaSalvar || [],
+    p_materiais: payload.materiaisParaSalvar || [],
+  });
   if (rdoError) throw rdoError;
-
-  const comRdoId = (linhas) =>
-    (linhas || []).map((linha) => ({ ...linha, rdo_id: novaRDO.id }));
-
-  const passos = [
-    ["rdo_producao", payload.producaoParaSalvar],
-    ["rdo_efetivo", payload.efetivoParaSalvar],
-    ["rdo_motivos", payload.motivosParaSalvar],
-    ["rdo_materiais", payload.materiaisParaSalvar],
-  ];
-  for (const [tabela, linhas] of passos) {
-    if (linhas && linhas.length > 0) {
-      const { error } = await supabase.from(tabela).insert(comRdoId(linhas));
-      if (error) throw error;
-    }
-  }
 }
 
 // Processa a fila. Retorna quantas foram enviadas.

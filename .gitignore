@@ -27,7 +27,7 @@ dev-dist
 *.njsproj
 *.sln
 *.sw?
-supabase/hardening_rls.sql
 supabase/.temp
 supabase/.branches
 supabase/.worktrees
+/supabase/scripts

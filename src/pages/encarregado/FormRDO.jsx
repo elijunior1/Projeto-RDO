@@ -805,6 +805,30 @@ ENVIAR RDO
     }
 
 
+    // Unica fonte do payload offline: as chaves abaixo sao exatamente as
+    // lidas por enviarPayload() em src/services/filaOffline.js.
+    const montarPayloadOffline = () => ({
+      obra_id: obra.id,
+      encarregado_id: usuario.id,
+      encarregado_nome: usuario.nome || null,
+      equipe_id: obra.equipe_id || null,
+      equipe_nome: obra.equipe?.nome || null,
+      data: obterDataHoje(),
+      observacoes: detalhamentoBaixaProdutividade.trim() || null,
+      producaoParaSalvar: camposProducao
+        .map((campo) => ({ atividade: campo.atividade, quantidade: Number(producao[campo.campo] || 0) }))
+        .filter((item) => item.quantidade > 0),
+      efetivoParaSalvar: efetivo.map((c) => ({ colaborador_id: c.colaboradorId, presenca: c.presenca })),
+      motivosParaSalvar: motivosBaixaProdutividade.map((motivo) => ({ motivo })),
+      materiaisParaSalvar: materiais
+        .filter((item) => item.descricao.trim())
+        .map((item) => ({
+          descricao: item.descricao.trim(),
+          quantidade: Number(item.quantidade || 0),
+          unidade: item.unidade || "un",
+        })),
+    });
+
     try {
 
       setSalvando(
@@ -817,23 +841,7 @@ ENVIAR RDO
 
       // Sem internet: salva neste aparelho e envia quando voltar
       if (!navigator.onLine) {
-        const payloadOffline = {
-          obra_id: obra.id,
-          encarregado_id: usuario.id,
-          encarregado_nome: usuario.nome || null,
-          equipe_id: obra.equipe_id || null,
-          equipe_nome: obra.equipe?.nome || null,
-          data: dataHoje,
-          observacoes: detalhamentoBaixaProdutividade.trim() || null,
-          producaoParaSalvar: camposProducao
-            .map((campo) => ({ atividade: campo.atividade, quantidade: Number(producao[campo.campo] || 0) }))
-            .filter((item) => item.quantidade > 0),
-          efetivoParaSalvar: efetivo.map((c) => ({ colaborador_id: c.colaboradorId, presenca: c.presenca })),
-          motivosParaSalvar: motivosBaixaProdutividade.map((motivo) => ({ motivo })),
-          materiaisParaSalvar: materiais
-            .filter((item) => item.descricao.trim())
-            .map((item) => ({ descricao: item.descricao, quantidade: Number(item.quantidade || 0), unidade: item.unidade || "un" })),
-        };
+        const payloadOffline = montarPayloadOffline();
         const salvou = enfileirarRDO(payloadOffline);
         mostrarInfo(
           salvou
@@ -871,177 +879,7 @@ ENVIAR RDO
 
       /*
   ========================================
-  1. VERIFICAR RDO EXISTENTE
-  ========================================
-  */
-
-      const {
-
-        data: rdoExistente,
-
-        error: consultaError
-
-      } = await supabase
-
-        .from(
-          "rdos"
-        )
-
-        .select(
-          "id"
-        )
-
-        .eq(
-          "obra_id",
-
-          obra.id
-        )
-
-        .eq(
-          "encarregado_id",
-
-          usuario.id
-        )
-
-        .eq(
-          "data",
-
-          dataHoje
-        )
-
-        .maybeSingle();
-
-
-      if (
-
-        consultaError
-
-      ) {
-
-        console.error(
-
-          "ERRO AO VERIFICAR RDO EXISTENTE:",
-
-          consultaError
-
-        );
-
-        throw consultaError;
-
-      }
-
-
-      if (
-
-        rdoExistente
-
-      ) {
-
-        mostrarAviso(
-
-          "Você já enviou a RDO desta obra hoje."
-
-        );
-
-        return;
-
-      }
-
-
-      console.log(
-
-        "VERIFICAÇÃO DE RDO OK"
-
-      );
-
-
-      /*
-  ========================================
-  2. CRIAR RDO
-  ========================================
-  */
-
-      const {
-        data: novaRDO,
-        error: rdoError
-      } = await supabase
-        .from(
-          "rdos"
-        )
-        .insert([ {
-
-          obra_id:
-            obra.id,
-
-          encarregado_id:
-            usuario.id,
-
-          encarregado_nome:
-            usuario.nome || null,
-
-          equipe_id:
-            obra.equipe_id || null,
-
-          equipe_nome:
-            obra.equipe?.nome || null,
-
-          data:
-            dataHoje,
-
-          observacoes:
-            detalhamentoBaixaProdutividade.trim() ||
-            null,
-
-        } ])
-
-        .select(`
-  id,
-  codigo,
-  obra_id,
-  encarregado_id,
-  encarregado_nome,
-  equipe_id,
-  equipe_nome,
-  data,
-  observacoes,
-  created_at`)
-
-        .single();
-
-
-      if (
-
-        rdoError
-
-      ) {
-
-        console.error(
-
-          "ERRO AO INSERIR NA TABELA RDOS:",
-
-          rdoError
-
-        );
-
-        throw rdoError;
-
-      }
-
-
-      console.log(
-        "RDO CRIADA:",
-        novaRDO
-      );
-
-      console.log(
-        "CÓDIGO DA RDO:",
-        novaRDO.codigo
-      );
-
-
-      /*
-  ========================================
-  3. SALVAR PRODUÇÃO
+  1. ENVIAR RDO (ATOMICO)
   ========================================
   */
 
@@ -1050,295 +888,39 @@ ENVIAR RDO
           atividade: campo.atividade,
           quantidade: Number(producao[campo.campo] || 0),
         }))
-        .filter((item) => item.quantidade > 0)
+        .filter((item) => item.quantidade > 0);
+
+      const efetivoParaSalvar = efetivo.map((colaborador) => ({
+        colaborador_id: colaborador.colaboradorId,
+        presenca: colaborador.presenca,
+      }));
+
+      const motivosParaSalvar = motivosBaixaProdutividade.map((motivo) => ({
+        motivo,
+      }));
+
+      const materiaisParaSalvar = materiais
+        .filter((item) => item.descricao.trim())
         .map((item) => ({
-          rdo_id: novaRDO.id,
-          atividade: item.atividade,
-          quantidade: item.quantidade,
+          descricao: item.descricao.trim(),
+          quantidade: Number(item.quantidade || 0),
+          unidade: item.unidade || "un",
         }));
 
-
-
-      if (
-
-        producaoParaSalvar.length >
-
-        0
-
-      ) {
-
-        const {
-
-          error: producaoError
-
-        } = await supabase
-
-          .from(
-
-            "rdo_producao"
-
-          )
-
-          .insert(
-
-            producaoParaSalvar
-
-          );
-
-
-        if (
-
-          producaoError
-
-        ) {
-
-          console.error(
-
-            "ERRO AO INSERIR PRODUÇÃO:",
-
-            producaoError
-
-          );
-
-          throw producaoError;
-
-        }
-
-      }
-
-
-      console.log(
-
-        "PRODUÇÃO SALVA"
-
-      );
-
-
-      /*
-  ========================================
-  4. SALVAR EFETIVO
-  ========================================
-  */
-
-      const efetivoParaSalvar =
-
-        efetivo.map(
-
-          colaborador => ({
-
-            rdo_id:
-
-              novaRDO.id,
-
-            colaborador_id:
-
-              colaborador.colaboradorId,
-
-            presenca:
-
-              colaborador.presenca,
-
-          })
-
-        );
-
-
-      if (
-
-        efetivoParaSalvar.length >
-
-        0
-
-      ) {
-
-        const {
-
-          error: efetivoError
-
-        } = await supabase
-
-          .from(
-
-            "rdo_efetivo"
-
-          )
-
-          .insert(
-
-            efetivoParaSalvar
-
-          );
-
-
-        if (
-
-          efetivoError
-
-        ) {
-
-          console.error(
-
-            "ERRO AO INSERIR EFETIVO:",
-
-            efetivoError
-
-          );
-
-          throw efetivoError;
-
-        }
-
-      }
-
-
-      console.log(
-
-        "EFETIVO SALVO"
-
-      );
-
-
-      /*
-  ========================================
-  5. SALVAR MOTIVOS
-  ========================================
-  */
-
-      const motivosParaSalvar =
-
-        motivosBaixaProdutividade.map(
-
-          motivo => ({
-
-            rdo_id:
-
-              novaRDO.id,
-
-            motivo:
-
-              motivo,
-
-          })
-
-        );
-
-
-      if (
-
-        motivosParaSalvar.length >
-
-        0
-
-      ) {
-
-        const {
-
-          error: motivosError
-
-        } = await supabase
-
-          .from(
-
-            "rdo_motivos"
-
-          )
-
-          .insert(
-
-            motivosParaSalvar
-
-          );
-
-
-        if (
-
-          motivosError
-
-        ) {
-
-          console.error(
-
-            "ERRO AO INSERIR MOTIVOS:",
-
-            motivosError
-
-          );
-
-          throw motivosError;
-
-        }
-
-      }
-
-
-      console.log(
-
-        "MOTIVOS SALVOS"
-
-      );
-      /*
-========================================
-6. SALVAR MATERIAIS
-========================================
-*/
-
-      const materiaisParaSalvar =
-        materiais
-
-          .filter(
-            item => item.descricao.trim()
-          )
-
-          .map(
-            item => ({
-
-              rdo_id: novaRDO.id,
-
-              descricao: item.descricao,
-
-              quantidade:
-                Number(item.quantidade || 0),
-
-              unidade:
-                item.unidade || "un"
-
-            })
-          );
-
-      if (
-        materiaisParaSalvar.length > 0
-      ) {
-
-        const {
-          error: materiaisError
-        } = await supabase
-
-          .from(
-            "rdo_materiais"
-          )
-
-          .insert(
-            materiaisParaSalvar
-          );
-
-        if (
-          materiaisError
-        ) {
-
-          console.error(
-            "ERRO AO INSERIR MATERIAIS:",
-            materiaisError
-          );
-
-          throw materiaisError;
-
-        }
-
-      }
-
-      console.log(
-        "MATERIAIS SALVOS"
-      );
+      // Transacao unica no banco: ou grava cabecalho + filhas, ou nada.
+      const { data: novaRDO, error: rdoError } = await supabase.rpc("criar_rdo", {
+        p_obra_id: obra.id,
+        p_data: dataHoje,
+        p_observacoes: detalhamentoBaixaProdutividade.trim() || null,
+        p_producao: producaoParaSalvar,
+        p_efetivo: efetivoParaSalvar,
+        p_motivos: motivosParaSalvar,
+        p_materiais: materiaisParaSalvar,
+      });
+
+      if (rdoError) throw rdoError;
+
+      console.log("RDO CRIADA:", novaRDO);
 
 
       mostrarSucesso(
@@ -1381,23 +963,7 @@ ENVIAR RDO
 
       // Queda no meio do envio (sinal caiu): fila offline
       if (ehErroDeRede(erro)) {
-        const payloadOffline = {
-          obra_id: obra.id,
-          encarregado_id: usuario.id,
-          encarregado_nome: usuario.nome || null,
-          equipe_id: obra.equipe_id || null,
-          equipe_nome: obra.equipe?.nome || null,
-          data: obterDataHoje(),
-          observacoes: detalhamentoBaixaProdutividade.trim() || null,
-          producaoParaSalvar: camposProducao
-            .map((campo) => ({ atividade: campo.atividade, quantidade: Number(producao[campo.campo] || 0) }))
-            .filter((item) => item.quantidade > 0),
-          efetivoParaSalvar: efetivo.map((c) => ({ colaborador_id: c.colaboradorId, presenca: c.presenca })),
-          motivosParaSalvar: motivosBaixaProdutividade.map((motivo) => ({ motivo })),
-          materiaisParaSalvar: materiais
-            .filter((item) => item.descricao.trim())
-            .map((item) => ({ descricao: item.descricao, quantidade: Number(item.quantidade || 0), unidade: item.unidade || "un" })),
-        };
+        const payloadOffline = montarPayloadOffline();
         enfileirarRDO(payloadOffline);
         mostrarInfo("Conexão caiu: RDO salva neste aparelho e será enviada automaticamente quando voltar a internet.");
         navegar("home");

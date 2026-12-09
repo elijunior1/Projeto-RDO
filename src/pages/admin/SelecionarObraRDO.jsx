@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import "./SelecionarObraRDO.css";
+
 function SelecionarObraRDO({
   obras,
   rdos = [],

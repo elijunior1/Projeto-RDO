@@ -9,6 +9,8 @@ import {
   supabase
 } from "../../supabase.js";
 
+import "./ConsultaRDO.css";
+
 import {
   useNavigate
 } from "react-router-dom";

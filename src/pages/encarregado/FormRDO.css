@@ -100,6 +100,8 @@
 
   padding: 16px;
 
+  min-width: 0;
+
   border-radius: 14px;
 
   background: #f8fafc;
@@ -135,6 +137,12 @@
 .producao-grid input {
   width: 100%;
 
+  max-width: 100%;
+
+  min-width: 0;
+
+  box-sizing: border-box;
+
   height: 52px;
 
   padding: 0 14px;
@@ -164,6 +172,21 @@
   border-color: #2563eb;
 
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Remove as setinhas do input numérico: elas roubavam largura e
+   ajudavam a cortar o número no celular. */
+.producao-grid input::-webkit-outer-spin-button,
+.producao-grid input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+
+  margin: 0;
+}
+
+.producao-grid input[type="number"] {
+  -moz-appearance: textfield;
+
+  appearance: textfield;
 }
 
 /* =========================================================
@@ -613,7 +636,9 @@
   }
 
   .producao-grid .form-group {
-    padding: 10px;
+    padding: 8px;
+
+    min-width: 0;
   }
 
   .producao-grid label {
@@ -624,7 +649,8 @@
   .producao-grid input {
     height: 44px;
     font-size: 16px;
-    padding: 0 8px;
+    padding: 0 4px;
+    min-width: 0;
   }
 
   /* EFETIVO: 2 por linha */
@@ -728,6 +754,19 @@
 
   .form-card {
     padding: 14px;
+  }
+
+  /* Produção: mais espaço horizontal para números de até 5 dígitos */
+  .producao-grid {
+    gap: 6px;
+  }
+
+  .producao-grid .form-group {
+    padding: 6px;
+  }
+
+  .producao-grid input {
+    padding: 0 2px;
   }
 
   .efetivo-item {

@@ -27,6 +27,33 @@ export default defineConfig({
         skipWaiting: false,
         globPatterns: [
           "**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}"
+        ],
+        // Bibliotecas pesadas usadas só sob demanda (exportar Excel/PDF):
+        // ficam fora do precache inicial. Continuam em chunks separados e
+        // são baixadas na primeira utilização online.
+        globIgnores: [
+          "**/xlsx-*.js",
+          "**/jspdf*.js",
+          "**/html2canvas-*.js",
+          "**/purify*.js",
+          "**/index.es-*.js"
+        ],
+        // Não entram no precache (acima), mas são guardadas no cache na
+        // primeira vez que forem usadas online — assim exportar Excel/PDF
+        // continua funcionando offline depois do primeiro uso.
+        runtimeCaching: [
+          {
+            urlPattern:
+              /\/assets\/(?:xlsx|jspdf|html2canvas|purify|index\.es)[^/]*\.js$/,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "rdo-libs-pesadas",
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 30
+              }
+            }
+          }
         ]
       },
 

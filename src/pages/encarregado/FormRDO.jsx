@@ -139,9 +139,23 @@ function FormRDO({
 
       if (rascunho.producao) {
 
+        // Rascunhos antigos guardavam números (inclusive 0). Converte
+        // para string e zera o que era 0, para o campo voltar a mostrar
+        // o placeholder em vez de um zero real.
+        const producaoRestaurada = Object.fromEntries(
+          Object.entries(rascunho.producao).map(([campo, valor]) => {
+            const numero = Number(valor);
+
+            return [
+              campo,
+              Number.isFinite(numero) && numero > 0 ? String(numero) : "",
+            ];
+          }),
+        );
+
         setProducao((producaoAtual) => ({
           ...producaoAtual,
-          ...rascunho.producao,
+          ...producaoRestaurada,
         }));
 
       }
@@ -660,30 +674,18 @@ ALTERAR PRODUÇÃO
 
 */
 
-  function alterarProducao(
+  function alterarProducao(atividade, quantidade) {
 
-    atividade,
+    // Mantém string (e não Number) para o campo poder ficar vazio e
+    // mostrar o placeholder. Só dígitos, no máximo 6, sem zeros à esquerda.
+    const digitos = String(quantidade).replace(/\D/g, "").slice(0, 6);
 
-    quantidade
+    const valorLimpo = digitos.replace(/^0+(?=\d)/, "");
 
-  ) {
-
-    setProducao(
-
-      producaoAtual => ({
-
-        ...producaoAtual,
-
-        [ atividade ]:
-
-          Number(
-            quantidade
-          ),
-
-      })
-
-    );
-
+    setProducao((producaoAtual) => ({
+      ...producaoAtual,
+      [atividade]: valorLimpo,
+    }));
   }
 
   /*
@@ -848,6 +850,7 @@ ENVIAR RDO
             ? "Sem internet: RDO salva neste aparelho e será enviada automaticamente quando a conexão voltar."
             : "Esta RDO já está salva neste aparelho para envio."
         );
+        setProducao(producaoInicial(usuario?.perfil));
         navegar("home");
         return;
       }
@@ -934,6 +937,8 @@ ENVIAR RDO
         );
 
       }
+
+      setProducao(producaoInicial(usuario?.perfil));
 
       // Atualiza a lista de RDOs no estado global para que a home
       // já exiba a RDO recém-enviada sem precisar recarregar a página.
@@ -1128,9 +1133,13 @@ CARREGANDO
               <div className="form-group" key={campo.campo}>
                 <label>{campo.label}</label>
                 <input
-                  type="number"
-                  min="0"
-                  value={producao[campo.campo] ?? 0}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  maxLength={6}
+                  placeholder="0"
+                  value={producao[campo.campo] ?? ""}
                   onChange={(event) =>
                     alterarProducao(campo.campo, event.target.value)
                   }

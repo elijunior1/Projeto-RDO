@@ -9,6 +9,8 @@ import {
 
 import { useToast } from "../../components/Toast/ToastContext.jsx";
 
+import "./ObrasEncarregado.css";
+
 function ObrasEncarregado( {
   encarregado,
   navegar,

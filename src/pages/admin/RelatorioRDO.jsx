@@ -31,6 +31,8 @@ import logoAcodez from "../../assets/logo-acodez.png";
 
 import { useToast } from "../../components/Toast/ToastContext.jsx";
 
+import "./RelatorioRDO.css";
+
 function RelatorioRDO({
   obraSelecionada
 }) {

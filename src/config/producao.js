@@ -41,8 +41,10 @@ export function obterCamposProducao(perfil) {
 }
 
 export function producaoInicial(perfil) {
+  // String vazia (e não 0): o "0" fica só como placeholder visual, então
+  // o encarregado não digita junto com um zero já existente.
   return Object.fromEntries(
-    obterCamposProducao(perfil).map((campo) => [campo.campo, 0])
+    obterCamposProducao(perfil).map((campo) => [campo.campo, ""])
   );
 }
 

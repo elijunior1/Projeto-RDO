@@ -19,19 +19,9 @@ import Login from "./pages/Login";
 
 import { ToastProvider, useToast } from "./components/Toast/ToastContext.jsx";
 
-// CSS de todas as telas carregado junto (evita FOUC: página sem
-// estilo enquanto o chunk JS carrega). O JS continua em split —
-// só o CSS (pequeno) vai para o bundle inicial.
-import "./pages/admin/HomeAdmin.css";
-import "./pages/admin/GerenciarObras.css";
-import "./pages/admin/GerenciarColaboradores.css";
-import "./pages/encarregado/HomeEncarregado.css";
-import "./pages/encarregado/FormRDO.css";
-import "./pages/admin/DetalhesRDO.css";
-import "./pages/admin/ConsultaRDO.css";
-import "./pages/admin/RelatorioRDO.css";
-import "./pages/admin/ObrasEncarregado.css";
-import "./pages/admin/SelecionarObraRDO.css";
+// Cada página lazy importa o próprio CSS (ver os componentes em
+// src/pages). Assim o CSS inicial carrega só o essencial e o CSS de
+// cada tela vem junto com o chunk JS dela — menos bytes no login.
 
 // Páginas carregadas sob demanda (code-splitting) para o bundle
 // inicial ficar leve — importante no celular. Login fica eager
@@ -193,6 +183,10 @@ function Sistema() {
   const [equipes, setEquipes] = useState([]);
 
   const [rdos, setRdos] = useState([]);
+
+  // Lista de usuários (só admin). Carregada uma vez aqui e reaproveitada
+  // pelo HomeAdmin, em vez de o dashboard refazer a consulta a cada visita.
+  const [usuarios, setUsuarios] = useState([]);
 
   // Mensagem de bloqueio (usuário desativado) exibida em pop-up
   // sobre a tela de login, sem nunca abrir o sistema.
@@ -504,6 +498,8 @@ function Sistema() {
 
           setRdos([]);
 
+          setUsuarios([]);
+
           setDadosJaCarregados(false);
         }
 
@@ -570,6 +566,7 @@ function Sistema() {
       setColaboradores([]);
       setEquipes([]);
       setRdos([]);
+      setUsuarios([]);
       setMensagemBloqueio(
         "Seu usuário foi bloqueado/desativado. Consulte um administrador.",
       );
@@ -703,16 +700,38 @@ function Sistema() {
       ============================================
       */
 
-      let consultaRdos = supabase.from("rdos").select("*");
+      // Histórico recente: o login não baixa mais a tabela inteira. As telas
+      // de Consulta e Relatório consultam por obra sob demanda (histórico
+      // completo) quando o admin abre a obra.
+      const limiteRdos = new Date();
+      limiteRdos.setDate(limiteRdos.getDate() - 60);
+      const dataLimiteRdos = `${limiteRdos.getFullYear()}-${String(
+        limiteRdos.getMonth() + 1,
+      ).padStart(2, "0")}-${String(limiteRdos.getDate()).padStart(2, "0")}`;
+
+      let consultaRdos = supabase
+        .from("rdos")
+        .select("id, obra_id, encarregado_id, data")
+        .gte("data", dataLimiteRdos);
       if (ehEscopoProprio) {
         consultaRdos = consultaRdos.eq("encarregado_id", idUsuarioAtual);
       }
+
+      // Admin também precisa da lista de usuários no dashboard. Carregar
+      // aqui evita que o HomeAdmin refaça essa consulta a cada visita.
+      const consultaUsuarios = ehAdmin
+        ? supabase
+            .from("usuarios")
+            .select("id, nome, email, perfil, ativo")
+            .order("nome", { ascending: true })
+        : Promise.resolve({ data: [], error: null });
 
       const [
         { data: equipesData, error: equipesError },
         { data: membrosData, error: membrosError },
         { data: colaboradoresData, error: colaboradoresError },
         { data: rdosData, error: rdosError },
+        { data: usuariosData, error: usuariosError },
       ] = await Promise.all([
         supabase
           .from("rdo_equipes")
@@ -727,6 +746,7 @@ function Sistema() {
           .eq("ativo", true)
           .order("nome", { ascending: true }),
         consultaRdos.order("data", { ascending: false }),
+        consultaUsuarios,
       ]);
 
       if (equipesError) {
@@ -743,6 +763,12 @@ function Sistema() {
 
       if (rdosError) {
         throw rdosError;
+      }
+
+      // A lista de usuários é só para o dashboard: se falhar, não derruba
+      // o carregamento do sistema.
+      if (usuariosError) {
+        console.error("Erro ao carregar usuários:", usuariosError);
       }
 
       const equipesComColaboradores = (equipesData || []).map((equipe) => ({
@@ -767,12 +793,16 @@ function Sistema() {
 
       setRdos(rdosData || []);
 
+      setUsuarios(usuariosData || []);
+
       console.log("Dados carregados:", {
         obras: obrasData?.length || 0,
 
         equipes: equipesData?.length || 0,
 
         colaboradores: colaboradoresData?.length || 0,
+
+        usuarios: usuariosData?.length || 0,
 
         rdos: rdosData?.length || 0,
       });
@@ -876,6 +906,8 @@ function Sistema() {
     setEquipes([]);
 
     setRdos([]);
+
+    setUsuarios([]);
 
     setDadosJaCarregados(false);
 
@@ -1035,6 +1067,9 @@ function Sistema() {
                   element={
                     <HomeAdmin
                       usuario={usuario}
+                      obras={obras}
+                      rdos={rdos}
+                      usuarios={usuarios}
                       navegar={navegar}
                       setEncarregadoSelecionado={setEncarregadoSelecionado}
                       sair={sair}
